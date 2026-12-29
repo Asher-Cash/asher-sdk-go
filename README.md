@@ -76,10 +76,10 @@ The client exposes one service per resource:
 
 | Service                 | Methods                                                        |
 |--------------------------|-----------------------------------------------------------------|
-| `client.PaymentLinks`    | `List`, `ListAutoPaging`, `Create`, `Deactivate`                |
+| `client.PaymentLinks`    | `List`, `ListAutoPaging`, `Create`, `Update`, `Deactivate`       |
 | `client.Invoices`        | `List`, `ListAutoPaging`, `Create`, `Update`, `Send`             |
 | `client.Transactions`    | `List`, `ListAutoPaging`, `Export` (read-only)                  |
-| `client.Customers`       | `List`, `ListAutoPaging`, `Create`                               |
+| `client.Customers`       | `List`, `ListAutoPaging`, `Create`, `Update`                     |
 
 All list/create params are pointer structs (`*XxxListParams`, `*XxxCreateParams`) — pass `nil`
 to a `List` call to use server defaults (page 1, limit 20, no filters).
@@ -99,6 +99,13 @@ link, err := client.PaymentLinks.Create(ctx, &asher.PaymentLinkCreateParams{
 	Title:         "Product X",
 	Currency:      "USD",
 	IsSingleUse:   true,
+})
+
+// Update. This replaces the editable fields: anything left empty is cleared,
+// except ProductID, so set every field you want to keep.
+link, err = client.PaymentLinks.Update(ctx, link.ID, &asher.PaymentLinkUpdateParams{
+	Title:       "New title",
+	Description: "New description",
 })
 
 // Deactivate.
@@ -200,7 +207,7 @@ link, err := client.PaymentLinks.Create(ctx, &asher.PaymentLinkCreateParams{
 })
 ```
 
-`PUT` endpoints (`PaymentLinks.Deactivate`, `Invoices.Update`) are not idempotency-key eligible
+`PUT` endpoints (`PaymentLinks.Update`, `PaymentLinks.Deactivate`, `Invoices.Update`, `Customers.Update`) are not idempotency-key eligible
 per the API and don't send this header.
 
 ## Retries

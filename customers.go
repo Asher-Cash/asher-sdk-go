@@ -77,6 +77,17 @@ type CustomerCreateParams struct {
 	IdempotencyKey string `json:"-"`
 }
 
+// CustomerUpdateParams are the parameters for CustomersService.Update. An
+// update replaces the whole record: any field left empty is cleared, so set
+// the current value of every field you want to keep.
+type CustomerUpdateParams struct {
+	Name string `json:"name,omitempty"`
+	// Email is required.
+	Email string `json:"email"`
+	Phone string `json:"phone,omitempty"`
+	Notes string `json:"notes,omitempty"`
+}
+
 // CustomersService handles operations on the /v1/customers resource. Access
 // it via Client.Customers.
 type CustomersService struct {
@@ -150,6 +161,24 @@ func (s *CustomersService) Create(ctx context.Context, params *CustomerCreatePar
 		params = &CustomerCreateParams{}
 	}
 	body, _, err := s.client.call(ctx, http.MethodPost, "/customers", nil, params, params.IdempotencyKey)
+	if err != nil {
+		return nil, err
+	}
+	var out customerResponse
+	if err := json.Unmarshal(body, &out); err != nil {
+		return nil, fmt.Errorf("asher: decoding response: %w", err)
+	}
+	return &out.Customer, nil
+}
+
+// Update replaces a customer record: any field left empty in params is
+// cleared. Requires the customers:write scope. This endpoint is not
+// idempotency-key eligible (it's a PUT, not a POST).
+func (s *CustomersService) Update(ctx context.Context, id int, params *CustomerUpdateParams) (*Customer, error) {
+	if params == nil {
+		params = &CustomerUpdateParams{}
+	}
+	body, _, err := s.client.call(ctx, http.MethodPut, fmt.Sprintf("/customers/%d", id), nil, params, "")
 	if err != nil {
 		return nil, err
 	}
