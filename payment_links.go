@@ -100,6 +100,27 @@ type PaymentLinkCreateParams struct {
 	IdempotencyKey string `json:"-"`
 }
 
+// PaymentLinkUpdateParams are the parameters for PaymentLinksService.Update.
+// An update replaces the link's editable fields: any field left empty is
+// cleared, so set the current value of every field you want to keep.
+// ProductID is the one exception. The amount, asset and currency can't be
+// changed.
+type PaymentLinkUpdateParams struct {
+	// Title is required.
+	Title string `json:"title"`
+	// ExpiresAt is when the link stops working. Leave it nil for a link that
+	// never expires.
+	ExpiresAt   *time.Time `json:"expires_at,omitempty"`
+	MinAmount   *float64   `json:"min_amount,omitempty"`
+	MaxAmount   *float64   `json:"max_amount,omitempty"`
+	Description string     `json:"description,omitempty"`
+	// RedirectURL must be a full http:// or https:// URL.
+	RedirectURL string `json:"redirect_url,omitempty"`
+	// ProductID is which product to show at checkout. Leave it nil to keep
+	// the current one, or point it at 0 to go back to your default product.
+	ProductID *int `json:"product_id,omitempty"`
+}
+
 // PaymentLinksService handles operations on the /v1/payment-links resource.
 // Access it via Client.PaymentLinks.
 type PaymentLinksService struct {
@@ -178,6 +199,25 @@ func (s *PaymentLinksService) Create(ctx context.Context, params *PaymentLinkCre
 		params = &PaymentLinkCreateParams{}
 	}
 	body, _, err := s.client.call(ctx, http.MethodPost, "/payment-links", nil, params, params.IdempotencyKey)
+	if err != nil {
+		return nil, err
+	}
+	var out paymentLinkResponse
+	if err := json.Unmarshal(body, &out); err != nil {
+		return nil, fmt.Errorf("asher: decoding response: %w", err)
+	}
+	return &out.PaymentLink, nil
+}
+
+// Update replaces a payment link's editable fields: any field left empty in
+// params is cleared, except ProductID, which is kept. Requires the
+// payment_links:write scope. This endpoint is not idempotency-key eligible
+// (it's a PUT, not a POST).
+func (s *PaymentLinksService) Update(ctx context.Context, id int, params *PaymentLinkUpdateParams) (*PaymentLink, error) {
+	if params == nil {
+		params = &PaymentLinkUpdateParams{}
+	}
+	body, _, err := s.client.call(ctx, http.MethodPut, fmt.Sprintf("/payment-links/%d", id), nil, params, "")
 	if err != nil {
 		return nil, err
 	}
