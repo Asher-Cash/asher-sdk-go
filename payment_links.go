@@ -33,6 +33,11 @@ type PaymentLink struct {
 	Source         string    `json:"source"`
 	TotalCollected float64   `json:"total_collected"`
 	CreatedAt      time.Time `json:"created_at"`
+	// ProductID is the product shown at checkout. Nil means your account's
+	// default product.
+	ProductID *int `json:"product_id"`
+	// ProductName is the name of that product.
+	ProductName *string `json:"product_name"`
 }
 
 // PaymentLinkList is one page of PaymentLink results.
@@ -86,6 +91,9 @@ type PaymentLinkCreateParams struct {
 	IsFixedAmount bool   `json:"is_fixed_amount,omitempty"`
 	IsSingleUse   bool   `json:"is_single_use,omitempty"`
 	IsRecurring   bool   `json:"is_recurring,omitempty"`
+	// ProductID is which of your products to show at checkout. Leave it nil to
+	// use your default product.
+	ProductID *int `json:"product_id,omitempty"`
 
 	// IdempotencyKey, if set, is sent as the Idempotency-Key header instead
 	// of an auto-generated UUID v4. It is not sent as part of the JSON body.

@@ -13,12 +13,15 @@ import (
 // Customer represents a buyer who has paid (or been recorded as paying) a
 // merchant.
 type Customer struct {
-	ID                int        `json:"id"`
-	Email             string     `json:"email"`
-	Name              *string    `json:"name"`
-	Phone             *string    `json:"phone"`
-	Notes             *string    `json:"notes"`
-	TotalSpent        float64    `json:"total_spent"`
+	ID         int     `json:"id"`
+	Email      string  `json:"email"`
+	Name       *string `json:"name"`
+	Phone      *string `json:"phone"`
+	Notes      *string `json:"notes"`
+	TotalSpent float64 `json:"total_spent"`
+	// TotalSpentLocal is the total in your account's currency. Nil when no
+	// payment has a local value.
+	TotalSpentLocal   *float64   `json:"total_spent_local"`
 	TransactionCount  int        `json:"transaction_count"`
 	LastTransactionAt *time.Time `json:"last_transaction_at"`
 	CreatedAt         time.Time  `json:"created_at"`

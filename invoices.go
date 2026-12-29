@@ -29,6 +29,11 @@ type Invoice struct {
 	CustomerEmail  *string    `json:"customer_email"`
 	BusinessName   string     `json:"business_name"`
 	CreatedAt      time.Time  `json:"created_at"`
+	// ProductID is the product shown at checkout. Nil means your account's
+	// default product.
+	ProductID *int `json:"product_id"`
+	// ProductName is the name of that product.
+	ProductName *string `json:"product_name"`
 }
 
 // InvoiceList is one page of Invoice results.
@@ -80,6 +85,13 @@ type InvoiceCreateParams struct {
 	// CustomerName is required.
 	CustomerName  string `json:"customer_name"`
 	CustomerEmail string `json:"customer_email,omitempty"`
+	// Currency is optional. Amounts are always in your account's currency
+	// (e.g. NGN); if set, this must match it.
+	Currency string `json:"currency,omitempty"`
+	// ProductID is which of your products to show at checkout. Leave it nil on
+	// create to use your default product, or on update to keep the current
+	// one. A pointer to 0 on update goes back to the default.
+	ProductID *int `json:"product_id,omitempty"`
 
 	// IdempotencyKey, if set, is sent as the Idempotency-Key header instead
 	// of an auto-generated UUID v4 (only relevant for Create, which is a
