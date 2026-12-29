@@ -33,6 +33,8 @@ type Event struct {
 	Type EventType `json:"type"`
 	// Created is the Unix timestamp (seconds) the event was generated.
 	Created int64 `json:"created"`
+	// Livemode is true for real payments, false for test mode.
+	Livemode bool `json:"livemode"`
 	// Data is the event payload, shape depending on Type. Decode it with DataAs.
 	Data json.RawMessage `json:"data"`
 }
@@ -48,11 +50,17 @@ func (e *Event) DataAs(v interface{}) error {
 // PaymentEventData is the shape of Event.Data for EventPaymentSucceeded,
 // EventPaymentFailed, and EventInvoicePaid events.
 type PaymentEventData struct {
-	TransactionID int      `json:"transaction_id"`
-	Status        string   `json:"status"`
-	Amount        float64  `json:"amount"`
+	TransactionID int     `json:"transaction_id"`
+	Status        string  `json:"status"`
+	Amount        float64 `json:"amount"`
+	// ReceivedAmount is what actually arrived, in the crypto asset. It can
+	// differ from Amount.
+	ReceivedAmount *float64 `json:"received_amount"`
+	// SurplusAmount is how much more than Amount arrived; 0 if none.
+	SurplusAmount *float64 `json:"surplus_amount"`
 	AmountUSD     *float64 `json:"amount_usd"`
-	// LocalAmount is currently always null server-side — don't rely on it.
+	// LocalAmount is the amount in LocalCurrency. Nil when no local value was
+	// recorded.
 	LocalAmount   *float64  `json:"local_amount"`
 	LocalCurrency *string   `json:"local_currency"`
 	AssetSymbol   *string   `json:"asset_symbol"`
@@ -63,6 +71,8 @@ type PaymentEventData struct {
 	InvoiceID     *int      `json:"invoice_id"`
 	InvoiceNumber *string   `json:"invoice_number"`
 	CreatedAt     time.Time `json:"created_at"`
+	// Fees is the fee and VAT breakdown. Nil on older payments.
+	Fees *FeeBreakdown `json:"fees"`
 }
 
 // PingEventData is the shape of Event.Data for EventPing events, sent when a

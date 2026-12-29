@@ -336,3 +336,42 @@ func TestNewUUIDv4LooksValid(t *testing.T) {
 		t.Errorf("expected version 4 nibble at index 14, got %q in %s", id[14], id)
 	}
 }
+
+func TestTransactionDecodesFees(t *testing.T) {
+	var tx Transaction
+	if err := json.Unmarshal([]byte(`{"id":1,"amount":1,"received_amount":1.5,"conversion_rate":1450,"conversion_ngn":1450,"created_at":"2026-12-29T00:00:00Z","fees":{"fee_bearer":"customer","base_amount":1000,"platform_fee":15,"vat_amount":1.13,"vat_percent":7.5,"processing_fee":16.13,"total_charged":1016.13,"merchant_settlement":1000}}`), &tx); err != nil {
+		t.Fatal(err)
+	}
+	if tx.Fees == nil || tx.Fees.FeeBearer != "customer" || tx.Fees.VATAmount != 1.13 || tx.Fees.MerchantSettlement != 1000 {
+		t.Errorf("unexpected fees: %+v", tx.Fees)
+	}
+	if tx.ReceivedAmount == nil || *tx.ReceivedAmount != 1.5 || tx.ConversionNGN == nil || *tx.ConversionNGN != 1450 {
+		t.Errorf("unexpected amounts: %+v", tx)
+	}
+
+	var old Transaction
+	if err := json.Unmarshal([]byte(`{"id":2,"created_at":"2026-12-29T00:00:00Z","fees":null}`), &old); err != nil {
+		t.Fatal(err)
+	}
+	if old.Fees != nil || old.ReceivedAmount != nil {
+		t.Errorf("expected nil fields on an older payment: %+v", old)
+	}
+}
+
+func TestInvoiceParamsProductID(t *testing.T) {
+	zero := 0
+	for _, tc := range []struct {
+		id   *int
+		want bool
+	}{{nil, false}, {&zero, true}} {
+		raw, err := json.Marshal(InvoiceCreateParams{ProductID: tc.id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got map[string]any
+		_ = json.Unmarshal(raw, &got)
+		if _, sent := got["product_id"]; sent != tc.want {
+			t.Errorf("product_id sent = %v, want %v", sent, tc.want)
+		}
+	}
+}

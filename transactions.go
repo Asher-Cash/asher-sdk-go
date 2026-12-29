@@ -10,22 +10,43 @@ import (
 	"time"
 )
 
+// FeeBreakdown is how the fee on a payment was worked out, in the payment's
+// local currency.
+type FeeBreakdown struct {
+	// FeeBearer is who paid the fee: "merchant" (you) or "customer".
+	FeeBearer   string  `json:"fee_bearer"`
+	BaseAmount  float64 `json:"base_amount"`
+	PlatformFee float64 `json:"platform_fee"`
+	// VATAmount is VAT, charged on the platform fee only.
+	VATAmount  float64 `json:"vat_amount"`
+	VATPercent float64 `json:"vat_percent"`
+	// ProcessingFee is what the customer paid on top of BaseAmount, VAT
+	// included, when they bore the fee.
+	ProcessingFee float64 `json:"processing_fee"`
+	TotalCharged  float64 `json:"total_charged"`
+	// MerchantSettlement is what you receive after fees.
+	MerchantSettlement float64 `json:"merchant_settlement"`
+}
+
 // Transaction represents a completed (or in-progress) payment. Transactions
 // are read-only via the public API — they're produced by completed payments,
 // not created directly.
 type Transaction struct {
-	ID         int      `json:"id"`
-	Status     string   `json:"status"`
-	TxHash     *string  `json:"tx_hash"`
-	Amount     float64  `json:"amount"`
-	AssetID    *string  `json:"asset_id"`
-	Network    *string  `json:"network"`
-	InvoiceID  *int     `json:"invoice_id"`
-	AmountUSD  *float64 `json:"amount_usd"`
-	FeeAmount  float64  `json:"fee_amount"`
-	CustomerID *int     `json:"customer_id"`
-	// LocalAmount is currently always null server-side (a known backend
-	// issue) — don't rely on it being populated.
+	ID     int     `json:"id"`
+	Status string  `json:"status"`
+	TxHash *string `json:"tx_hash"`
+	Amount float64 `json:"amount"`
+	// ReceivedAmount is what actually arrived, in the crypto asset. It can
+	// differ from Amount.
+	ReceivedAmount *float64 `json:"received_amount"`
+	AssetID        *string  `json:"asset_id"`
+	Network        *string  `json:"network"`
+	InvoiceID      *int     `json:"invoice_id"`
+	AmountUSD      *float64 `json:"amount_usd"`
+	FeeAmount      float64  `json:"fee_amount"`
+	CustomerID     *int     `json:"customer_id"`
+	// LocalAmount is the amount in LocalCurrency. Nil when no local value was
+	// recorded.
 	LocalAmount     *float64  `json:"local_amount"`
 	FeeCurrency     string    `json:"fee_currency"`
 	AssetSymbol     *string   `json:"asset_symbol"`
@@ -36,6 +57,13 @@ type Transaction struct {
 	SenderAddress   *string   `json:"sender_address"`
 	ReceiverAddress *string   `json:"receiver_address"`
 	CreatedAt       time.Time `json:"created_at"`
+	// ConversionRate is naira per coin when converted: the quoted rate until
+	// sold, then the sale rate. Nil if kept in crypto.
+	ConversionRate *float64 `json:"conversion_rate"`
+	// ConversionNGN is the naira value the payment was converted to.
+	ConversionNGN *float64 `json:"conversion_ngn"`
+	// Fees is the fee and VAT breakdown. Nil on older payments.
+	Fees *FeeBreakdown `json:"fees"`
 }
 
 // TransactionList is one page of Transaction results.
